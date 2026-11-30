@@ -29,6 +29,14 @@ pub fn build_client(
 
     let mut builder = Client::builder()
         .proxy(proxy)
+        // block malicious redirects
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.url().host_str() != attempt.previous()[0].host_str() {
+                attempt.stop()
+            } else {
+                attempt.follow()
+            }
+        }))
         .user_agent(USER_AGENT)
         .timeout(timeout)
         .danger_accept_invalid_certs(true); // onion services are rarely CA-signed
