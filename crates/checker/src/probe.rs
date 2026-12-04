@@ -232,7 +232,7 @@ async fn read_capped(mut resp: reqwest::Response, cap: usize) -> Result<String> 
 /// TODO: is this really needed or would work?
 /// `expected` is the `expected_content` string from links.toml; `body` is the
 /// first `MAX_BODY_BYTES` of the response, lossily decoded as UTF-8.
-fn content_verdict(expected: &str, body: &str) -> ContentCheck {
+fn content_verdict(_expected: &str, body: &str) -> ContentCheck {
     if is_anti_ddos(body) {
         return ContentCheck::Inconclusive;
     }
@@ -241,7 +241,7 @@ fn content_verdict(expected: &str, body: &str) -> ContentCheck {
 }
 
 fn is_anti_ddos(body: &str) -> bool {
-    if (body == "click anywhere to enter...") {
+    if body == "click anywhere to enter..." {
         return true;
     }
 

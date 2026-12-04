@@ -10,7 +10,7 @@ async fn fetch(
     _ctx: worker::Context,
 ) -> worker::Result<axum::http::Response<axum::body::Body>> {
     use std::sync::Arc;
-
+  use axum::http::header::{self, HeaderValue};
     use axum::{Extension, Router};
     use leptos::prelude::*;
     use leptos_axum::{generate_route_list, LeptosRoutes};
@@ -30,8 +30,18 @@ async fn fetch(
         })
         .with_state(leptos_options)
         .layer(Extension(Arc::new(env))); // <- Allow leptos server functions to access Worker stuff
-
-    Ok(router.call(req).await?)
+    let mut resp = router.call(req).await?;
+    let headers = resp.headers_mut();
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(
+            "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; \
+             script-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        ),
+    );
+    headers.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    headers.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    Ok(resp)
 }
 
 #[cfg(feature = "hydrate")]

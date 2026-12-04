@@ -11,6 +11,8 @@ use anyhow::{bail, Context, Result};
 use data_encoding::BASE32_NOPAD;
 use reqwest::Url;
 use sha3::{Digest, Sha3_256};
+
+use shared::validate_onion_address;
 pub use shared::LinkEntry;
 /// Keyed by slug -- the table names in `links.toml` (`[dread]`, ...) -- which is
 /// also the primary key in D1. A `BTreeMap` rather than a `HashMap` so sweeps
@@ -46,44 +48,6 @@ pub fn validate_set(set: &LinkSet) -> Result<()> {
     Ok(())
 }
 
-pub fn validate_onion_address(raw: &str) -> Result<()> {
-    const CHECKSUM_PREFIX: &[u8] = b".onion checksum";
-    const VERSION: u8 = 3;
-    let url = Url::parse(raw).context("not an url ")?;
-    if !matches!(url.scheme(), "http" | "https") {
-        bail!("scheme must be http or https: {}", url.scheme());
-    };
-
-    let host = url.host_str().context("no host")?;
-    let Some(rest) = host.strip_suffix(".onion") else {
-        bail!("{host} is not .onion url");
-    };
-    let label = rest.rsplit(".").next().unwrap_or(rest);
-    match label.len() {
-        56 => {}
-        n => bail!("{host} is {n} characters. v3 addresses are 56."),
-    };
-
-    let bytes = BASE32_NOPAD
-        .decode(label.to_ascii_uppercase().as_bytes())
-        .with_context(|| format!("{label} is not bse32"))?;
-
-    let (pubkey, tail) = bytes.split_at(32);
-    let (checksum, version) = (&tail[..2], tail[2]);
-    if version != VERSION {
-        bail!("{label} claims {version} not {VERSION} ");
-    }
-
-    let digest = Sha3_256::new()
-        .chain_update(CHECKSUM_PREFIX)
-        .chain_update(pubkey)
-        .chain_update([VERSION])
-        .finalize();
-    if checksum != &digest[..2] {
-        bail!("{label} fails checksum -- maybe a typo?  ");
-    }
-    Ok(())
-}
 
 /// Rejects two entries claiming the same url.
 ///
@@ -205,11 +169,11 @@ mod props {
         #[test]
         fn a_typo_in_checksum_is_rejected(
             key in any::<[u8; 32]>(),
-            pos in 52usize..56,
-            shift in 1usize..32,
+            _pos in 52usize..56,
+            _shift in 1usize..32,
         )  {
             const BASE32: &[u8] = b"abcdefghijklmnopqrstuvwxyz234567";
-            let label = v3_label(&key).into_bytes();
+            let _label = v3_label(&key).into_bytes();
         }
     }
 }

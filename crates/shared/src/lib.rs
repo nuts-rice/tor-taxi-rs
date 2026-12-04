@@ -8,9 +8,13 @@
 //! values from Rust, so that list stays hand-maintained -- keep it in step with
 //! [`LinkCategory`]. `schema_drift_is_guarded` fails the build if it drifts.
 
+use anyhow::{bail, Context, Result};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
+use data_encoding::BASE32_NOPAD;
 
+use sha3::{Digest, Sha3_256};
+use url::Url;
 /// The Worker's one query, and the read half of the schema contract.
 ///
 /// Here rather than inline in `crates/worker/src/api.rs` so the checker's
@@ -234,6 +238,46 @@ where
         Some(Raw::Json(text)) => serde_json::from_str(&text).ok(),
     }
     .filter(|items: &Vec<T>| !items.is_empty()))
+}
+
+
+pub fn validate_onion_address(raw: &str) -> Result<()> {
+    const CHECKSUM_PREFIX: &[u8] = b".onion checksum";
+    const VERSION: u8 = 3;
+    let url = Url::parse(raw).context("not an url ")?;
+    if !matches!(url.scheme(), "http" | "https") {
+        bail!("scheme must be http or https: {}", url.scheme());
+    };
+
+    let host = url.host_str().context("no host")?;
+    let Some(rest) = host.strip_suffix(".onion") else {
+        bail!("{host} is not .onion url");
+    };
+    let label = rest.rsplit(".").next().unwrap_or(rest);
+    match label.len() {
+        56 => {}
+        n => bail!("{host} is {n} characters. v3 addresses are 56."),
+    };
+
+    let bytes = BASE32_NOPAD
+        .decode(label.to_ascii_uppercase().as_bytes())
+        .with_context(|| format!("{label} is not bse32"))?;
+
+    let (pubkey, tail) = bytes.split_at(32);
+    let (checksum, version) = (&tail[..2], tail[2]);
+    if version != VERSION {
+        bail!("{label} claims {version} not {VERSION} ");
+    }
+
+    let digest = Sha3_256::new()
+        .chain_update(CHECKSUM_PREFIX)
+        .chain_update(pubkey)
+        .chain_update([VERSION])
+        .finalize();
+    if checksum != &digest[..2] {
+        bail!("{label} fails checksum -- maybe a typo?  ");
+    }
+    Ok(())
 }
 
 #[cfg(test)]

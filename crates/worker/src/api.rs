@@ -13,7 +13,7 @@ pub struct DirectoryData {
 /// and no Tor, so it cannot reach a hidden service. `crates/checker` does the
 /// probing from a host that can, and this only reports what it wrote.
 #[server(GetLinks)]
-pub async fn get_links() -> Result<Vec<Link>, ServerFnError> {
+pub async fn get_links() -> Result<DirectoryData, ServerFnError> {
     use std::sync::Arc;
 
     use axum::Extension;

@@ -66,8 +66,8 @@ fn HomePage() -> impl IntoView {
             <Suspense fallback=|| view! { <p class="loading">"Loading directory…"</p> }>
                 {move || Suspend::new(async move {
                     match links.await {
-                        Ok(DirectoryData{links, last_sweep_agos_secs} ) => view!{
-                            <SweepBanner ago_secs=last_sweep_agos_secs/>
+                        Ok(DirectoryData{links, last_sweep_ago_secs} ) => view!{
+                            <SweepBanner ago_secs=last_sweep_ago_secs/>
                             <Directory links/>
                         }.into_any(),
                         Err(e) => {
