@@ -17,7 +17,9 @@ pub fn random_identity() -> String {
 
 fn redirect_policy() -> reqwest::redirect::Policy {
     let policy = reqwest::redirect::Policy::custom(|attempt| {
-        // TODO(human): cap the hop count -- see redirect_policy_stops_a_loop
+        if attempt.previous().len() > 5 {
+            return attempt.error("too many redirects");
+        }
         if attempt.url().host_str() != attempt.previous()[0].host_str() {
             return attempt.stop();
         } else {
