@@ -48,7 +48,6 @@ pub fn validate_set(set: &LinkSet) -> Result<()> {
     Ok(())
 }
 
-
 /// Rejects two entries claiming the same url.
 ///
 /// D1 enforces this too, as `UNIQUE(url)` -- but it enforces it by rejecting

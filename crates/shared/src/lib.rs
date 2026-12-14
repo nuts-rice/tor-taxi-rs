@@ -9,9 +9,9 @@
 //! [`LinkCategory`]. `schema_drift_is_guarded` fails the build if it drifts.
 
 use anyhow::{bail, Context, Result};
+use data_encoding::BASE32_NOPAD;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
-use data_encoding::BASE32_NOPAD;
 
 use sha3::{Digest, Sha3_256};
 use url::Url;
@@ -60,6 +60,26 @@ pub enum LinkCategory {
     Forum,
     Service,
     Unknown,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum Source {
+    Page {
+        url: String,
+        checked: String,
+    },
+    OnionLocation {
+        url: String,
+        checked: String,
+    },
+    #[serde(rename = "none")]
+    EditorTrust {
+        reason: String,
+    },
+}
+
+pub fn source_to_sql(source: &Source) -> String {
+    serde_json::to_string(source).expect("failed to serialize")
 }
 
 impl LinkCategory {
@@ -160,6 +180,7 @@ pub struct LinkEntry {
     pub description: String,
     // Optional for asserting matches etc...
     pub expected_content: Option<String>,
+    pub source: Source,
 }
 
 /// One row of the `links` table -- the rendered output.
@@ -186,6 +207,7 @@ pub struct Link {
     pub latency_ms: Option<u64>,
     pub checked_ago_secs: Option<i64>,
     pub avg_latency_ms: Option<u64>,
+    pub source: Option<Source>,
 }
 
 impl Link {
@@ -240,6 +262,23 @@ where
     .filter(|items: &Vec<T>| !items.is_empty()))
 }
 
+fn json_from_sql<'de, D, T>(d: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Raw<T> {
+        Json(String),
+        Value(T),
+    }
+    Ok(match Option::<Raw<T>>::deserialize(d)? {
+        None => None,
+        Some(Raw::Value(v)) => Some(v),
+        Some(Raw::Json(text)) => serde_json::from_str(&text).ok(),
+    })
+}
 
 pub fn validate_onion_address(raw: &str) -> Result<()> {
     const CHECKSUM_PREFIX: &[u8] = b".onion checksum";

@@ -37,10 +37,11 @@ pub const RELEASE_URL_SQL: &str =
 /// like every other editorial column, so deleting a mirror from links.toml
 /// clears it here rather than leaving it to render forever.
 pub const UPSERT_SQL: &str = "\
-INSERT INTO links (slug, url, category, description, other_urls) VALUES (?1, ?2, ?3, ?4, ?5) \
+INSERT INTO links (slug, url, category, description, other_urls, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
 ON CONFLICT(slug) DO UPDATE SET \
   url = excluded.url, category = excluded.category, \
   description = excluded.description, other_urls = excluded.other_urls, \
+  source = excluded.source, \
   retired_at = NULL";
 
 /// Retires every row whose slug is no longer in `links.toml`.
@@ -50,7 +51,7 @@ ON CONFLICT(slug) DO UPDATE SET \
 /// keeps it idempotent, so the stamp records the first sweep a link went
 /// missing rather than being rewritten to `now` on every pass afterwards.
 ///
-/// Self-contained by design -- it names the live set outright instead of
+// Self-contained by design -- it names the live set outright instead of
 /// relying on some earlier statement in the batch having marked the rows it
 /// should spare. A batch that lands only halfway cannot retire a live link.
 pub(crate) fn retire_sql(live: usize) -> String {
@@ -171,6 +172,7 @@ pub(crate) fn build_batch(
                 link.category,
                 link.description,
                 shared::other_urls_to_sql(link.other_urls.as_deref()),
+                shared::source_to_sql(&link.source),
             ],
         }));
         batch.push(json!({

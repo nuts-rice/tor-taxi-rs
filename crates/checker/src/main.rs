@@ -229,6 +229,7 @@ impl TuiApp {
                             r.content_mismatch(),
                         )
                     }),
+                    source: None,
                     latency_ms: latency.map(|l| l.as_millis() as u64),
                     checked_ago_secs: None,
                     avg_latency_ms: tally.up_latency_sum_ms.checked_div(tally.up_samples),
@@ -505,6 +506,7 @@ mod test {
         include_str!("../../worker/migrations/0003_add_avg_to_probes.sql"),
         include_str!("../../worker/migrations/0004_add_urls_to_links.sql"),
         include_str!("../../worker/migrations/0005_add_url_status_to_links.sql"),
+        include_str!("../../worker/migrations/0006_add_source_to_links.sql"),
     ];
 
     const POLICY: StatusPolicy = StatusPolicy {
@@ -644,6 +646,9 @@ mod test {
                     category: LinkCategory::Info,
                     description: "desc".into(),
                     expected_content: None,
+                    source: Source::EditorTrust {
+                        reason: "test".into(),
+                    },
                 },
             )]
             .into()
@@ -689,7 +694,14 @@ mod test {
         let conn = migrated();
         let err = conn.execute(
             UPSERT_SQL,
-            params!["new", "http://x.onion/", "NewCategory", "", None::<String>],
+            params![
+                "new",
+                "http://x.onion/",
+                "NewCategory",
+                "",
+                None::<String>,
+                None::<String>
+            ],
         );
         assert!(
             err.is_err(),
@@ -973,7 +985,14 @@ mod test {
         assert!(
             conn.execute(
                 UPSERT_SQL,
-                params!["b", "http://shared.onion/", "Info", "", None::<String>]
+                params![
+                    "b",
+                    "http://shared.onion/",
+                    "Info",
+                    "",
+                    None::<String>,
+                    None::<String>
+                ]
             )
             .is_err(),
             "a duplicate url must fail rather than silently rewrite the table"
@@ -1037,6 +1056,9 @@ mod test {
                 category: LinkCategory::Info,
                 description: "description".to_string(),
                 expected_content: None,
+                source: Source::EditorTrust {
+                    reason: "test".into(),
+                },
             },
         )]
         .into();

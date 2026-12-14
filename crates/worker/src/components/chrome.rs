@@ -22,6 +22,9 @@ pub fn Masthead() -> impl IntoView {
                 <strong>"Be aware: "</strong>
                 "Dark Matter Market is suspected of an exit scam."
             </p>
+            <p class="notice" role="note">
+        <strong> "12/4/2026: updated CSP for website"</strong>
+        </p>
 
 
         </header>

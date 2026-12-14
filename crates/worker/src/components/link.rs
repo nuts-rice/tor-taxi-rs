@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-pub use shared::{Link, UrlStatus};
+pub use shared::{Link, Source, UrlStatus};
 
 pub(crate) fn humanize(secs: i64) -> String {
     match secs {
@@ -34,6 +34,7 @@ pub fn ShowLink(link: Link) -> impl IntoView {
         latency_ms,
         avg_latency_ms,
         checked_ago_secs,
+        source,
         ..
     } = link;
 
@@ -80,6 +81,23 @@ pub fn ShowLink(link: Link) -> impl IntoView {
         }
         .into_any()
     });
+    let provenance = match source {
+        Some(Source::Page { url: src, checked } | Source::OnionLocation { url: src, checked }) => {
+            view! {
+                <p class="provenance">
+                    "address listed by the service · "
+                    <a href=src rel="noopener noreferrer">"source (clearnet)"</a>
+                    {format!(" · compared by hand {checked}")}
+                </p>
+            }
+            .into_any()
+        }
+        Some(Source::EditorTrust { reason }) => {
+            view! { <p class="provenance">{format!("listed on editor's trust · {reason}")}</p> }
+                .into_any()
+        }
+        None => view! { <p class="provenance">"no source recorded"</p> }.into_any(),
+    };
 
     view! {
         <li class="link">
