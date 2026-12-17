@@ -12,8 +12,8 @@ use data_encoding::BASE32_NOPAD;
 use reqwest::Url;
 use sha3::{Digest, Sha3_256};
 
-use shared::validate_onion_address;
 pub use shared::LinkEntry;
+use shared::{validate_onion_address, Source};
 /// Keyed by slug -- the table names in `links.toml` (`[dread]`, ...) -- which is
 /// also the primary key in D1. A `BTreeMap` rather than a `HashMap` so sweeps
 /// probe in a stable order and the logs are diffable between runs.
@@ -45,6 +45,33 @@ pub fn validate_set(set: &LinkSet) -> Result<()> {
             validate_onion_address(mirror).with_context(|| format!("`{slug}` mirror: {mirror}"))?;
         }
     }
+    Ok(())
+}
+
+fn validate_source(entry: &LinkEntry) -> Result<()> {
+    match &entry.source {
+        Source::Page { url, checked } => {
+            if Url::parse(url)?.scheme() != "https" {
+                bail!("url should be https")
+            }
+            if checked.is_empty() {
+                bail!("checked should be non-empty")
+            }
+        }
+        Source::EditorTrust { reason } => {
+            if reason.is_empty() {
+                bail!("reason should be filled out");
+            }
+        }
+        Source::OnionLocation { url, checked } => {
+            if Url::parse(url)?.scheme() != "https" {
+                bail!("url should be https")
+            }
+            if checked.is_empty() {
+                bail!("checked should be non-empty")
+            }
+        }
+    };
     Ok(())
 }
 

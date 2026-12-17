@@ -39,3 +39,14 @@ category = "Forum"
 url="https://tdwatchxhc3g7v4q3lyu2inbp3a74sbi65yxgdyeuztsjxvd4bb6load.onion"
 description = "tor.watch onion url"
 category= "Info"
+
+[tor_project]
+url="https://onion.torproject.org/"
+description="List of services run by Tor project"
+category="Info"
+
+[privacy_guides]
+url="https://www.privacyguides.org/"
+description="privacy guides"
+category="Info"
+
