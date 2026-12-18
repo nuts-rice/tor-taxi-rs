@@ -44,6 +44,7 @@ pub fn validate_set(set: &LinkSet) -> Result<()> {
         for mirror in entry.other_urls.iter().flatten() {
             validate_onion_address(mirror).with_context(|| format!("`{slug}` mirror: {mirror}"))?;
         }
+        validate_source(&entry).with_context(|| format!("`{slug} source`: {:?}", entry.source))?;
     }
     Ok(())
 }
@@ -122,10 +123,12 @@ mod tests {
 [dread]
 url = "http://d.onion/"
 category = "Forum"
+source = { kind = "none", reason = "test" } 
 
 [dread_mirror]
 url = "http://d.onion/"
 category = "Forum"
+
 "#,
         )
         .unwrap_err();
@@ -151,11 +154,14 @@ category = "Forum"
 [a]
 url = "{}"
 category = "Info"
+source = {{ kind = "none", reason = "test" }} 
 
 [b]
 url = "{}"
 category = "News"
 description = "b"
+source = {{ kind = "none", reason = "test" }} 
+
 "#,
             v3_url(&[1; 32]),
             v3_url(&[2; 32]),
