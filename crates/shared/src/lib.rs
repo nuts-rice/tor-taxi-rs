@@ -28,7 +28,7 @@ use url::Url;
 /// `retired_at IS NULL` is the delisting filter. A retired row keeps its probe
 /// history but stops rendering; see `0001_add_retired_at.sql`.
 pub const SELECT_LINKS_SQL: &str = "\
-SELECT slug, url, category, other_urls, url_status, description, status, latency_ms, \
+SELECT slug, url, category, other_urls, url_status, description, source, status, latency_ms, \
        (strftime('%s', 'now') - last_checked_at) AS checked_ago_secs, \
     (SELECT CAST(round(p.avg_latency_ms) AS INTEGER) \
         FROM probes p \
@@ -62,7 +62,11 @@ pub enum LinkCategory {
     Unknown,
 }
 
+/// Where a service itself publishes its onion address. Internally tagged so
+/// links.toml reads `source = { kind = "page", url = "...", checked = "..." }`
+/// and D1 stores the same shape as JSON.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Source {
     Page {
         url: String,
@@ -207,6 +211,9 @@ pub struct Link {
     pub latency_ms: Option<u64>,
     pub checked_ago_secs: Option<i64>,
     pub avg_latency_ms: Option<u64>,
+    /// JSON text in D1, like `other_urls`. `None` for rows written before
+    /// migration 0006, or a cell that does not parse.
+    #[serde(default, deserialize_with = "json_from_sql")]
     pub source: Option<Source>,
 }
 

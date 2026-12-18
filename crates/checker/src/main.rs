@@ -492,7 +492,7 @@ mod test {
     use crate::status::StatusPolicy;
     use rusqlite::{params, params_from_iter, types::Value as SqlValue, Connection};
     use serde_json::Value;
-    use shared::{LinkCategory, LinkEntry, SELECT_LAST_SWEEP_SQL, SELECT_LINKS_SQL};
+    use shared::{LinkCategory, LinkEntry, Source, SELECT_LAST_SWEEP_SQL, SELECT_LINKS_SQL};
     use std::time::Duration;
 
     /// Every migration, in the order wrangler applies them. Listed rather than
@@ -549,6 +549,9 @@ mod test {
                         category: LinkCategory::Info,
                         description: "desc".into(),
                         expected_content: None,
+                        source: Source::EditorTrust {
+                            reason: "test".into(),
+                        },
                     },
                 )
             })
